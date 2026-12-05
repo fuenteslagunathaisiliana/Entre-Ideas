@@ -82,23 +82,16 @@ function newGame(focusFirst = false) {
 }
 newGame();
 
-// La copia descargada conserva los medios dentro del HTML, sin un servidor.
 const definitions = [
-  ['video', 'Mi video', 'Muestra una jugada y explica cómo elegiste la segunda tarjeta.', 'video/mp4,video/webm'],
-  ['mapa', 'Mapa de los procesos', 'Relaciones entre memoria, motivación y pensamiento.', 'image/jpeg,image/png,image/webp'],
-  ['diagrama', 'Diagrama del caso', 'Representa cómo una ubicación recordada orienta el próximo intento.', 'image/jpeg,image/png,image/webp'],
-  ['reflexion', 'Mi reflexión manuscrita · Página 1', 'La memoria, la motivación y el pensamiento en el juego de parejas.', 'image/jpeg,image/png,image/webp'],
-  ['reflexion2', 'Mi reflexión manuscrita · Página 2', 'La importancia de estos procesos en mi formación como futura psicóloga.', 'image/jpeg,image/png,image/webp']
+  ['video', 'Mi video', 'Muestra una jugada y explica cómo elegiste la segunda tarjeta.'],
+  ['mapa', 'Mapa de los procesos', 'Relaciones entre memoria, motivación y pensamiento.'],
+  ['diagrama', 'Diagrama del caso', 'Representa cómo una ubicación recordada orienta el próximo intento.'],
+  ['reflexion', 'Mi reflexión manuscrita · Página 1', 'La memoria, la motivación y el pensamiento en el juego de parejas.'],
+  ['reflexion2', 'Mi reflexión manuscrita · Página 2', 'La importancia de estos procesos en mi formación como futura psicóloga.']
 ];
 const embedded = document.querySelector('#media-data');
 const media = JSON.parse(embedded.textContent);
 const grid = document.querySelector('#media-grid');
-const status = document.querySelector('#media-status');
-const exportButton = document.querySelector('#export');
-const originalPage = document.documentElement.cloneNode(true);
-originalPage.querySelector('#exercise').replaceChildren();
-let pendingFiles = 0;
-
 const viewer = document.createElement('dialog');
 viewer.className = 'diagram-viewer';
 viewer.setAttribute('aria-labelledby', 'viewer-title');
@@ -130,12 +123,8 @@ function openImage(title, source) {
   viewerScroll.scrollTo(0, 0);
 }
 
-function refreshExport() {
-  exportButton.hidden = !Object.keys(media).length;
-  exportButton.disabled = pendingFiles > 0;
-}
-
-for (const [key, title, description, accepted] of definitions) {
+for (const [key, title, description] of definitions) {
+  if (!media[key]) continue;
   const card = document.createElement('article');
   card.className = 'resource';
   card.id = 'material-' + key;
@@ -143,85 +132,26 @@ for (const [key, title, description, accepted] of definitions) {
   heading.textContent = title;
   const caption = document.createElement('p');
   caption.textContent = description;
-  const preview = document.createElement('div');
-  const label = document.createElement('label');
-  label.className = 'file-label';
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = accepted;
-  input.setAttribute('aria-label', 'Seleccionar archivo para ' + title);
-  const labelText = document.createElement('span');
-  label.append(labelText, input);
-  card.append(heading, caption, preview, label);
+  card.append(heading, caption);
   grid.append(card);
-
-  function display() {
-    preview.replaceChildren();
-    labelText.textContent = media[key] ? 'Cambiar archivo' : 'Seleccionar archivo';
-    if (!media[key]) return;
-    const element = document.createElement(key === 'video' ? 'video' : 'img');
-    if (key === 'video') {
-      element.controls = true;
-      element.preload = 'metadata';
-      element.setAttribute('aria-label', title);
-    } else {
-      element.alt = title;
-    }
-    element.src = media[key];
-    preview.append(element);
-    if (key !== 'video') {
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'button diagram-preview';
-      open.textContent = 'Vista previa';
-      open.setAttribute('aria-label', 'Vista previa: ' + title);
-      open.setAttribute('aria-haspopup', 'dialog');
-      open.addEventListener('click', () => openImage(title, media[key]));
-      preview.append(open);
-    }
+  const element = document.createElement(key === 'video' ? 'video' : 'img');
+  if (key === 'video') {
+    element.controls = true;
+    element.preload = 'metadata';
+    element.setAttribute('aria-label', title);
+  } else {
+    element.alt = title;
   }
-  display();
-
-  input.addEventListener('change', () => {
-    const file = input.files[0];
-    if (!file) return;
-    if (!accepted.split(',').includes(file.type)) {
-      status.textContent = 'Selecciona un archivo con uno de estos formatos: ' + accepted.replaceAll('image/', '').replaceAll('video/', '').replaceAll(',', ', ') + '.';
-      input.value = '';
-      return;
-    }
-    input.disabled = true;
-    pendingFiles++;
-    refreshExport();
-    status.textContent = 'Leyendo el archivo…';
-    const reader = new FileReader();
-    reader.onload = () => {
-      media[key] = reader.result;
-      display();
-      status.textContent = 'Archivo incorporado. Guarda una copia antes de salir.';
-    };
-    reader.onerror = () => { status.textContent = 'No se pudo leer el archivo. Puedes seleccionarlo de nuevo.'; };
-    reader.onloadend = () => {
-      pendingFiles--;
-      input.disabled = false;
-      input.value = '';
-      refreshExport();
-    };
-    reader.readAsDataURL(file);
-  });
+  element.src = media[key];
+  card.append(element);
+  if (key !== 'video') {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'button diagram-preview';
+    open.textContent = 'Vista previa';
+    open.setAttribute('aria-label', 'Vista previa: ' + title);
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.addEventListener('click', () => openImage(title, media[key]));
+    card.append(open);
+  }
 }
-refreshExport();
-
-exportButton.addEventListener('click', () => {
-  const copy = originalPage.cloneNode(true);
-  copy.querySelector('#media-data').textContent = JSON.stringify(media);
-  const url = URL.createObjectURL(new Blob(['<!doctype html>\n', copy.outerHTML], {type:'text/html;charset=utf-8'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'entre-ideas-con-materiales.html';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  status.textContent = 'Copia preparada. Consérvala junto a estilos.css y actividad.js.';
-});

@@ -111,11 +111,6 @@ textarea {display:block;width:100%;min-height:70px;font:inherit;border:1px solid
 .viewer-scroll img {display:block;width:100%;height:72dvh;object-fit:contain}
 .viewer-scroll.enlarged {height:72dvh}
 .viewer-scroll.enlarged img {width:auto;height:auto;max-width:none}
-.file-label {display:inline-block;color:var(--purple);text-decoration:underline;text-underline-offset:4px;cursor:pointer;font-weight:600;margin-top:12px}
-.file-label:focus-within {outline:3px solid var(--purple);outline-offset:3px}
-.file-label input {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.media-help {margin-block:18px}.media-help p {margin-top:.5rem}
-summary {color:var(--purple);cursor:pointer;font-weight:600}
 .refs {padding-block:44px}.refs h2 {font-size:2.1rem}.refs p {max-width:90ch;margin-top:12px;overflow-wrap:anywhere}
 footer {border-block:1px solid var(--line);color:var(--muted);font-size:.9rem}
 [hidden] {display:none!important}
